@@ -27,3 +27,22 @@ def search_pokemon(name, pokemon_type, min_cp): #may need one for trainers secti
     if min_cp > 0:
         query["max_cp"] = {"$gte": min_cp}
     return list(pokemon_collection.find(query).sort("max_cp", -1).limit(50))
+
+# chpt 17 aggregate functions  
+def average_cp_by_type():
+    pipeline = [
+        {"$unwind": "$types"},
+        {"$group": {"_id": "$types",
+                    "average_cp": {"$avg": "$max_cp"},
+                    "how_many": {"$sum": 1}}},
+        {"$sort": {"average_cp": -1}},
+    ]
+    return list(pokemon_collection.aggregate(pipeline))
+
+def most_common_moves():
+    pipeline = [
+        {"$unwind": "$charged_moves"},
+        {"$group": {"_id": "$charged_moves", "how_many": {"$sum": 1}}},
+        {"$sort": {"how_many": -1}},
+    ]
+    return list(pokemon_collection.aggregate(pipeline))[:10]

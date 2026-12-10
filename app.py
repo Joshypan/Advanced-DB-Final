@@ -63,7 +63,8 @@ def team_page():
 
     trainer = st.selectbox("Trainer", trainer_names)
     team = database.get_team(trainer)
-    st.metric("Pokemon on the team", f"{len(team)} of 6")
+    st.metric("Pokemon on the team", str(len(team)) + " of 6")
+    st.metric("Total max CP", sum(pokemon["max_cp"] for pokemon in team))
     show_pokemon_table(team)
 
     new_pokemon = st.selectbox("Pick a Pokemon", database.get_all_pokemon_names())
@@ -73,6 +74,17 @@ def team_page():
             st.rerun()
         except ValueError as error:
             st.error(error)
+
+    if len(team) > 0:
+        team_names = [pokemon["name"] for pokemon in team]
+        leaving = st.selectbox("Remove a Pokemon", team_names)
+        if st.button("Remove from team"):
+            database.remove_from_team(trainer, leaving)
+            st.rerun()
+
+    if st.button("Delete this trainer"):
+        database.delete_trainer(trainer)
+        st.rerun()
 
 if database.pokemon_collection.count_documents({}) == 0:
     st.warning("The database is empty. Run: python load_data.py")

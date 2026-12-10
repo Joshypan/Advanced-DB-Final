@@ -8,6 +8,11 @@ db = client[os.environ.get("DATABASE_NAME", "pokemon_go")]
 pokemon_collection = db.pokemon
 trainers_collection = db.trainers
 
+TEAM_SIZE = 6
+
+def setup():
+    trainers_collection.create_index("name", unique=True)
+
 # helpers to get info about Pokemon
 def get_all_pokemon_names():
     names = []
@@ -46,3 +51,43 @@ def most_common_moves():
         {"$sort": {"how_many": -1}},
     ]
     return list(pokemon_collection.aggregate(pipeline))[:10]
+
+def get_trainer_names():
+    names = []
+    for trainer in trainers_collection.find().sort("name", 1):
+        names.append(trainer["name"])
+    return names
+
+def add_trainer(name):
+    name = name.strip()
+    if name == "":
+        raise ValueError("Please type atrainer name.")
+    if trainers_collection.find_one({"name": name}) is not None:
+        raise ValueError("There is already a yrainer with that name.")
+    trainers_collection.insert_one({"name": name, "team": []})
+
+def delete_trainer(name):
+    trainers_collection.delete_one({"name": name})
+
+def get_team(trainer_name):
+    trainer = trainers_collection.find_one({"name": trainer_name})
+    return list(pokemon_collection.find({"name": {"$in": trainer["team"]}}).sort("max_cp", -1))
+
+def add_to_team(trainer_name, pokemon_name):
+    trainer = trainers_collection.find_one({"name": trainer_name})
+    team = trainer["team"]
+    if pokemon_collection.find_one({"name": pokemon_name}) is None:
+        raise ValueError("That Pokemon does not exist.")
+    if pokemon_name in team:
+        raise ValueError(pokemon_name + " is already on the team.")
+    if len(team) >= TEAM_SIZE:
+        raise ValueError("A team can only have 6 Pokmon.")
+    team.append(pokemon_name)
+    trainers_collection.update_one({"name": trainer_name}, {"$set": {"team": team}})
+
+def remove_from_team(trainer_name, pokemon_name):
+    trainer = trainers_collection.find_one({"name": trainer_name})
+    team = trainer["team"]
+    if pokemon_name in team:
+        team.remove(pokemon_name)
+    trainers_collection.update_one({"name": trainer_name}, {"$set": {"team": team}})

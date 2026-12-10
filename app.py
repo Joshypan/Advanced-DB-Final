@@ -81,10 +81,13 @@ def team_page():
         if st.button("Remove from team"):
             database.remove_from_team(trainer, leaving)
             st.rerun()
-
+    #catch deletion error
     if st.button("Delete this trainer"):
-        database.delete_trainer(trainer)
-        st.rerun()
+        try:
+            database.delete_trainer(trainer)
+            st.rerun()
+        except ValueError as error:
+            st.error(error)
 
 if database.pokemon_collection.count_documents({}) == 0:
     st.warning("The database is empty. Run: python load_data.py")

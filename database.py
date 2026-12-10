@@ -67,6 +67,9 @@ def add_trainer(name):
     trainers_collection.insert_one({"name": name, "team": []})
 
 def delete_trainer(name):
+    trainer = trainers_collection.find_one({"name": name})
+    if len(trainer["team"]) > 0:
+        raise ValueError("You cannot delete this trainer because they have Pokemon. Please remove their Pokemon first.")
     trainers_collection.delete_one({"name": name})
 
 def get_team(trainer_name):

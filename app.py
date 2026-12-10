@@ -89,15 +89,39 @@ def team_page():
         except ValueError as error:
             st.error(error)
 
+def index_page():
+    st.title("Index Lab")
+    st.write("Search: find one Pokemon by its exact name.")
+
+    name = st.text_input("Pokemon name", "Ex: Pikachu, Snorlax, Ditto, Mewtwo")
+
+    if database.has_name_index():
+        st.write("The index is ON.")
+        if st.button("Drop the index"):
+            database.drop_name_index()
+            st.rerun()
+    else:
+        st.write("The index is OFF.")
+        if st.button("Create the index"):
+            database.create_name_index()
+            st.rerun()
+
+    result = database.explain_name_search(name.strip())
+    st.metric("Used an index?", "Yes" if result["used_index"] else "No")
+    st.metric("Documents MongoDB looked at", result["documents_examined"])
+    st.metric("Documents returned", result["documents_returned"])
+
 if database.pokemon_collection.count_documents({}) == 0:
     st.warning("The database is empty. Run: python load_data.py")
     st.stop()
 
-page = st.sidebar.radio("Page", ["Pokedex", "Analytics", "My Team"])
+page = st.sidebar.radio("Page", ["Pokedex", "Analytics", "My Team", "Index Lab"])
 
 if page == "Pokedex":
     pokedex_page()
 elif page == "Analytics":
     analytics_page()
-else:
+elif page == "My Team":
     team_page()
+else:
+    index_page()

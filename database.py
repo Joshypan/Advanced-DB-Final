@@ -23,7 +23,7 @@ def get_all_pokemon_names():
 def get_all_types():
     return sorted(pokemon_collection.distinct("types"))
 
-def search_pokemon(name, pokemon_type, min_cp): #may need one for trainers section TBD
+def search_pokemon(name, pokemon_type, min_cp):
     query = {}
     if name.strip() != "":
         query["name"] = name.strip()
@@ -94,3 +94,21 @@ def remove_from_team(trainer_name, pokemon_name):
     if pokemon_name in team:
         team.remove(pokemon_name)
     trainers_collection.update_one({"name": trainer_name}, {"$set": {"team": team}})
+
+def has_name_index():
+    return "name_index" in pokemon_collection.index_information()
+
+def create_name_index():
+    pokemon_collection.create_index("name", name="name_index")
+
+def drop_name_index():
+    pokemon_collection.drop_index("name_index")
+
+def explain_name_search(name):
+    result = pokemon_collection.find({"name": name}).explain()
+    stats = result["executionStats"]
+    return {
+        "used_index": "IXSCAN" in str(result["queryPlanner"]["winningPlan"]),
+        "documents_examined": stats["totalDocsExamined"],
+        "documents_returned": stats["nReturned"],
+    }

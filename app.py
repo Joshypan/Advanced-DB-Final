@@ -20,9 +20,13 @@ def show_pokemon_table(pokemon_list):
 # Components and widgets for pokedex page
 def pokedex_page():
     st.title("The Pokedex")
-    name = st.text_input("EXACT name (leave blank for all)")
-    pokemon_type = st.selectbox("Type", ["Any"] + database.get_all_types())
-    min_cp = st.number_input("Minimum max Combat Points(CP)", min_value=0, max_value=10000, step=100)
+    st.caption("Search the Pokemon GO data")
+
+    left, middle, right = st.columns(3)
+    name = left.text_input("Exact name (leave blank for all)")
+    pokemon_type = middle.selectbox("Type", ["Any"] + database.get_all_types())
+    min_cp = right.number_input("Minimum max CP", min_value=0, max_value=10000, step=100)
+
     results = database.search_pokemon(name, pokemon_type, min_cp)
     st.write("Showing " + str(len(results)) + " Pokemon, strongest first (up to 50).")
     show_pokemon_table(results)
@@ -38,14 +42,25 @@ def analytics_page():
                      "Number of Pokemon": result["how_many"]})
     st.bar_chart(rows, x="Type", y="Average max CP")
     st.dataframe(rows, hide_index=True)
+
     st.subheader("10 most common charged moves")
     rows = []
     for result in database.most_common_moves():
         rows.append({"Move": result["_id"], "Number of Pokemon": result["how_many"]})
     st.bar_chart(rows, x="Move", y="Number of Pokemon")
 
+    st.subheader("Attack and max CP")
+    rows = []
+    for pokemon in database.pokemon_collection.find():
+        rows.append({"Attack": pokemon["attack"],
+                     "Max CP": pokemon["max_cp"],
+                     "Rarity": pokemon["rarity"]})
+    st.scatter_chart(rows, x="Attack", y="Max CP", color="Rarity")
+    st.caption("Each dot is one Pokemon.")
+
 def team_page():
     st.title("My Team")
+    st.caption("Build a team of up to 6 Pokemon.")
 
     with st.sidebar:
         new_trainer = st.text_input("New trainer name")
@@ -93,7 +108,7 @@ def index_page():
     st.title("Index Lab")
     st.write("Search: find one Pokemon by its exact name.")
 
-    name = st.text_input("Pokemon name", "Ex: Pikachu, Snorlax, Ditto, Mewtwo")
+    name = st.text_input("Pokemon name (try Pikachu, Snorlax, Ditto or Mewtwo)", "Pikachu")
 
     if database.has_name_index():
         st.write("The index is ON.")
